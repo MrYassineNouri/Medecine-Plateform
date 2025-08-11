@@ -1,0 +1,86 @@
+const express = require('express');
+const router = express.Router();
+const { Chapter, Course } = require('../models/model');
+
+
+// Add a new course
+/**
+ * @route   POST /api/courses
+ * @desc    Add a new course by chapter title
+ */
+router.post('/', async (req, res) => {
+  try {
+    const { title, description, chapterTitle, pdfUrl } = req.body;
+
+    // Find chapter by title
+    const existingChapter = await Chapter.findOne({ title: chapterTitle });
+    if (!existingChapter) {
+      return res.status(404).json({ message: 'Chapter not found' });
+    }
+
+    const newCourse = new Course({
+      title,
+      description,
+      chapter: existingChapter._id,
+      pdfUrl,
+    });
+
+    await newCourse.save();
+    res.status(201).json(newCourse);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+
+// Update a course
+router.put('/:id', async (req, res) => {
+  try {
+    const course = await Course.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    if (!course) {
+      return res.status(404).json({ message: 'Course not found' });
+    }
+    res.status(200).json(course);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Delete a course
+router.delete('/:id', async (req, res) => {
+  try {
+    const course = await Course.findById(req.params.id);
+    if (!course) {
+      return res.status(404).json({ message: 'Course not found' });
+    }
+    await course.deleteOne();
+    res.status(200).json({ message: 'Course deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Get all courses for a specific chapter
+router.get('/chapter/:chapterId', async (req, res) => {
+  try {
+    const courses = await Course.find({ chapter: req.params.chapterId });
+    res.status(200).json(courses);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Get a single course by ID
+router.get('/:id', async (req, res) => {
+  try {
+    const course = await Course.findById(req.params.id);
+    if (!course) {
+      return res.status(404).json({ message: 'Course not found' });
+    }
+    res.status(200).json(course);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+module.exports = router;
