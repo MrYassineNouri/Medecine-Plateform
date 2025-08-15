@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 
-// Chapter Schema
-const ChapterSchema = new mongoose.Schema({
+// Speciality Schema
+const SpecialitySchema = new mongoose.Schema({
   title: {
     type: String,
     required: true,
@@ -22,13 +22,13 @@ const ChapterSchema = new mongoose.Schema({
 const CourseSchema = new mongoose.Schema({
   title: { type: String, required: true },
   description: { type: String },
-  chapter: { type: mongoose.Schema.Types.ObjectId, ref: 'Chapter', required: true },
+  speciality: { type: mongoose.Schema.Types.ObjectId, ref: 'Speciality', required: true },
   pdfUrl: { type: String, required: true },
   createdAt: { type: Date, default: Date.now },
 });
 
 // Export both models
-const Chapter = mongoose.model('Chapter', ChapterSchema);
+const Speciality = mongoose.model('Speciality', SpecialitySchema);
 const Course = mongoose.model('Course', CourseSchema);
 
-module.exports = { Chapter, Course };
+module.exports = { Speciality, Course };

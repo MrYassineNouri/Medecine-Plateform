@@ -1,40 +1,46 @@
 const express = require('express');
 const router = express.Router();
-const { Chapter, Course } = require('../models/model');
+const { Speciality, Course } = require('../models/model');
+const verifyAdmin = require("../middleware/verifyAdmin");
 
-
-// Add a new course
 /**
  * @route   POST /api/courses
- * @desc    Add a new course by chapter title
+ * @desc    Add a new course by speciality title (Admin only)
  */
-router.post('/', async (req, res) => {
+router.post('/', verifyAdmin, async (req, res) => {
   try {
-    const { title, description, chapterTitle, pdfUrl } = req.body;
+    const { title, description, specialityTitle, pdfUrl } = req.body;
 
-    // Find chapter by title
-    const existingChapter = await Chapter.findOne({ title: chapterTitle });
-    if (!existingChapter) {
-      return res.status(404).json({ message: 'Chapter not found' });
+    // Find speciality by title
+    const existingSpeciality = await Speciality.findOne({ title: specialityTitle });
+    if (!existingSpeciality) {
+      return res.status(404).json({ message: 'Speciality not found' });
     }
 
     const newCourse = new Course({
       title,
       description,
-      chapter: existingChapter._id,
+      speciality: existingSpeciality._id, // Use ObjectId, not title
       pdfUrl,
     });
 
     await newCourse.save();
-    res.status(201).json(newCourse);
+
+    // Optionally populate speciality in the response
+    const savedCourse = await Course.findById(newCourse._id).populate('speciality');
+
+    res.status(201).json(savedCourse);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 });
 
 
-// Update a course
-router.put('/:id', async (req, res) => {
+/**
+ * @route   PUT /api/courses/:id
+ * @desc    Update a course (Admin only)
+ */
+router.put('/:id', verifyAdmin, async (req, res) => {
   try {
     const course = await Course.findByIdAndUpdate(req.params.id, req.body, { new: true });
     if (!course) {
@@ -46,8 +52,11 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-// Delete a course
-router.delete('/:id', async (req, res) => {
+/**
+ * @route   DELETE /api/courses/:id
+ * @desc    Delete a course (Admin only)
+ */
+router.delete('/:id', verifyAdmin, async (req, res) => {
   try {
     const course = await Course.findById(req.params.id);
     if (!course) {
@@ -60,17 +69,23 @@ router.delete('/:id', async (req, res) => {
   }
 });
 
-// Get all courses for a specific chapter
-router.get('/chapter/:chapterId', async (req, res) => {
+/**
+ * @route   GET /api/courses/speciality/:specialityId
+ * @desc    Get all courses for a specific speciality (Public)
+ */
+router.get('/speciality/:specialityId', async (req, res) => {
   try {
-    const courses = await Course.find({ chapter: req.params.chapterId });
+    const courses = await Course.find({ speciality: req.params.specialityId });
     res.status(200).json(courses);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 });
 
-// Get a single course by ID
+/**
+ * @route   GET /api/courses/:id
+ * @desc    Get a single course by ID (Public)
+ */
 router.get('/:id', async (req, res) => {
   try {
     const course = await Course.findById(req.params.id);

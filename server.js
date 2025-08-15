@@ -1,8 +1,9 @@
 require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
-const chapterRoutes = require('./controlers/chapter');  
-const courseRoutes = require('./controlers/course');
+const specialityRoutes = require('./controlers/speciality.js');  
+const courseRoutes = require('./controlers/course.js');
+const authRoutes = require('./controlers/admin.js')
 const app = express();
 
 // Middleware to parse JSON
@@ -17,8 +18,9 @@ mongoose.connect(process.env.MONGO_URI)
   });
 
 // Routes
-app.use('/api/chapters', chapterRoutes);
+app.use('/api/speciality', specialityRoutes);
 app.use('/api/courses', courseRoutes);
+app.use('/api/auth',authRoutes );
 
 // Default route
 app.get('/', (req, res) => {
