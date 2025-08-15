@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 const { Speciality, Course } = require('../models/model');
 const verifyAdmin = require("../middleware/verifyAdmin");
+const path = require('path');
+const fs = require('fs');
 
 /**
  * @route   POST /api/courses
@@ -9,10 +11,10 @@ const verifyAdmin = require("../middleware/verifyAdmin");
  */
 router.post('/', verifyAdmin, async (req, res) => {
   try {
-    const { title, description, specialityTitle, pdfUrl } = req.body;
+    const { title, description, speciality, pdfUrl } = req.body;
 
-    // Find speciality by title
-    const existingSpeciality = await Speciality.findOne({ title: specialityTitle });
+    // Validate speciality exists by ID
+    const existingSpeciality = await Speciality.findById(speciality);
     if (!existingSpeciality) {
       return res.status(404).json({ message: 'Speciality not found' });
     }
@@ -20,13 +22,12 @@ router.post('/', verifyAdmin, async (req, res) => {
     const newCourse = new Course({
       title,
       description,
-      speciality: existingSpeciality._id, // Use ObjectId, not title
+      speciality, // Directly use the ObjectId from the request
       pdfUrl,
     });
 
     await newCourse.save();
 
-    // Optionally populate speciality in the response
     const savedCourse = await Course.findById(newCourse._id).populate('speciality');
 
     res.status(201).json(savedCourse);
@@ -93,6 +94,34 @@ router.get('/:id', async (req, res) => {
       return res.status(404).json({ message: 'Course not found' });
     }
     res.status(200).json(course);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// @route   GET /api/courses/:id/download
+// @desc    Download or redirect to course PDF (Public)
+router.get('/:id/download', async (req, res) => {
+  try {
+    const course = await Course.findById(req.params.id);
+    if (!course) {
+      return res.status(404).json({ message: 'Course not found' });
+    }
+
+    const pdfUrl = course.pdfUrl;
+
+    // If pdfUrl looks like an external link, redirect
+    if (pdfUrl.startsWith('http://') || pdfUrl.startsWith('https://')) {
+      return res.redirect(pdfUrl);
+    }
+
+    // Otherwise treat it as a local file
+    const pdfPath = path.resolve(pdfUrl);
+    if (!fs.existsSync(pdfPath)) {
+      return res.status(404).json({ message: 'PDF file not found' });
+    }
+
+    res.download(pdfPath, `${course.title}.pdf`);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
