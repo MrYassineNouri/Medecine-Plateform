@@ -4,14 +4,57 @@ const { Speciality, Course } = require('../models/model');
 const verifyAdmin = require("../middleware/verifyAdmin");
 const path = require('path');
 const fs = require('fs');
+const multer = require('multer');
+
+// Configure multer for file uploads
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    // Create uploads directory if it doesn't exist
+    const uploadDir = 'uploads/courses';
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+    cb(null, uploadDir);
+  },
+  filename: function (req, file, cb) {
+    // Generate unique filename with original extension
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
+  }
+});
+
+// File filter to only allow PDFs
+const fileFilter = (req, file, cb) => {
+  if (file.mimetype === 'application/pdf') {
+    cb(null, true);
+  } else {
+    cb(new Error('Only PDF files are allowed'), false);
+  }
+};
+
+const upload = multer({
+  storage: storage,
+  fileFilter: fileFilter,
+  limits: {
+    fileSize: 10 * 1024 * 1024 // 10MB limit
+  }
+});
+
+
 
 /**
  * @route   POST /api/courses
  * @desc    Add a new course by speciality title (Admin only)
  */
-router.post('/', verifyAdmin, async (req, res) => {
+router.post('/', verifyAdmin, upload.single('pdf'), async (req, res) => {
   try {
-    const { title, description, speciality, pdfUrl } = req.body;
+    // Handle multer errors
+    if (req.fileValidationError) {
+      return res.status(400).json({ message: req.fileValidationError });
+    }
+
+    const { title, description, speciality } = req.body;
+    const pdfUrl = req.file ? req.file.path : null; // Assuming you're using multer
 
     // Validate speciality exists by ID
     const existingSpeciality = await Speciality.findById(speciality);
@@ -22,12 +65,11 @@ router.post('/', verifyAdmin, async (req, res) => {
     const newCourse = new Course({
       title,
       description,
-      speciality, // Directly use the ObjectId from the request
+      speciality,
       pdfUrl,
     });
 
     await newCourse.save();
-
     const savedCourse = await Course.findById(newCourse._id).populate('speciality');
 
     res.status(201).json(savedCourse);

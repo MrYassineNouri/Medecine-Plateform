@@ -5,6 +5,7 @@ const specialityRoutes = require('./controlers/speciality.js');
 const courseRoutes = require('./controlers/course.js');
 const authRoutes = require('./controlers/admin.js')
 const app = express();
+const cors = require('cors');
 
 // Middleware to parse JSON
 app.use(express.json());
@@ -17,6 +18,14 @@ mongoose.connect(process.env.MONGO_URI)
     process.exit(1);
   });
 
+
+  // Allow Angular dev server (http://localhost:4200) to call API
+app.use(cors({
+  origin: 'http://localhost:4200',
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  credentials: true
+}));
+
 // Routes
 app.use('/api/speciality', specialityRoutes);
 app.use('/api/courses', courseRoutes);
@@ -26,6 +35,12 @@ app.use('/api/auth',authRoutes );
 app.get('/', (req, res) => {
   res.send('Medical Teaching App API running');
 });
+
+
+app.use(express.urlencoded({ extended: true })); // Add this line
+
+// Serve uploaded files statically
+app.use('/uploads', express.static('uploads')); // Add this line too
 
 // Start server
 const PORT = process.env.PORT || 5000;
