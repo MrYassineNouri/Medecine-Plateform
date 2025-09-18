@@ -141,6 +141,30 @@ router.get('/:id', async (req, res) => {
   }
 });
 
+// @route   GET /api/courses/:id/open
+router.get("/:id/open", async (req, res) => {
+  try {
+    const course = await Course.findById(req.params.id);
+    if (!course) return res.status(404).send("Course not found");
+
+    // Use pdfUrl from schema
+    const filePath = path.join(__dirname, "../", course.pdfUrl);
+
+// Normalize path to remove special chars issues
+  const normalizedFilePath = filePath.normalize('NFC');
+    if (!fs.existsSync(normalizedFilePath)) return res.status(404).send("PDF not found");
+
+   
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", "inline; filename=" + encodeURIComponent(path.basename(normalizedFilePath)));
+    fs.createReadStream(normalizedFilePath).pipe(res);
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).send("Error retrieving PDF");
+  }
+});
+
 // @route   GET /api/courses/:id/download
 // @desc    Download or redirect to course PDF (Public)
 router.get('/:id/download', async (req, res) => {
